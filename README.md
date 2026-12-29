@@ -7,7 +7,7 @@
 ## What's inside
 
 ### 1. Fee calculator (*Calculadora*)
-Enter an amount in euros and compare every way of buying BTC or ETH: order-book exchanges (Binance, Revolut X, Bitvavo, Kraken Pro, Coinbase Advanced), "simple buy" apps (Revolut, Coinbase), card on-ramps and a DEX (Uniswap).
+Enter an amount in euros and compare every way of buying BTC or ETH: order-book exchanges (Revolut X, Bitvavo, Kraken Pro, Coinbase Advanced), "simple buy" apps (Revolut, Coinbase), card on-ramps and a DEX (Uniswap).
 
 Every euro of cost is booked like a ledger entry, **with its recipient**:
 
@@ -18,7 +18,10 @@ Every euro of cost is booked like a ledger entry, **with its recipient**:
 | Hidden spread | The broker app ("zero commission" apps) |
 | Spread + slippage | The sellers in the order book, computed by walking the **real, live Binance order book** for your exact amount |
 | Withdrawal network fee | Miners / validators, at the **current** mempool or gas price |
+| Withdrawal surcharge | The platform: whatever it charges on top of the network fee |
 | Pool fee | DEX liquidity providers |
+
+Binance is not listed as a way to buy: without a MiCA licence it has not accepted purchases from Spain since July 2026. Its public market data is still used as the reference price.
 
 Published fees change often and depend on country and volume, so every default links to the official fee page, carries the date it was checked, and can be edited (saved only in your browser).
 

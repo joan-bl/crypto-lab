@@ -40,6 +40,25 @@ export function midPrice(book) {
   return (+book.asks[0][0] + +book.bids[0][0]) / 2;
 }
 
+/** Comisión mínima en euros para una compra de `eur` (0 si no hay mínimo). */
+export function minFee(minFees, eur) {
+  const t = minFees?.find((x) => eur < x.below);
+  if (!t) return 0;
+  return t.pct ? eur * t.pct / 100 : t.eur;
+}
+
+/** Coste de retirar a tu cartera: qué parte es la red y qué parte se queda la plataforma. */
+export function withdrawCost(provider, asset, price, networkEur = 0) {
+  const w = provider.withdraw || {};
+  const fixed = w.coin?.[asset];
+  if (fixed != null) {
+    const total = fixed * price;
+    const network = Math.min(total, networkEur);
+    return { network, platform: total - network };
+  }
+  return { network: networkEur, platform: w.serviceEur || 0 };
+}
+
 /**
  * Calcula una vía de compra.
  * @param {object} p
@@ -65,7 +84,7 @@ export function computePath({ amountEur, asset, price, provider, book, selfCusto
   let eur = amountEur - depositFee;
 
   // 2. Comisión de la plataforma
-  const tradeFee = eur * (provider.tradePct || 0) / 100;
+  const tradeFee = Math.max(eur * (provider.tradePct || 0) / 100, minFee(provider.minFees, eur));
   add("platform", "Comisión de compra", tradeFee);
   eur -= tradeFee;
 
@@ -96,10 +115,15 @@ export function computePath({ amountEur, asset, price, provider, book, selfCusto
     if (provider.canWithdraw === false) {
       note = note || "Esta plataforma no deja sacar la cripto a tu propia cartera.";
     } else {
-      const mult = provider.withdrawMultiplier ?? 1;
-      const wEur = (network?.withdrawEur || 0) * mult;
-      add("network", "Retirada a tu cartera (comisión de red)", Math.min(wEur, qty * price));
-      qty = Math.max(0, qty - wEur / price);
+      const min = provider.withdraw?.min?.[asset];
+      if (min && qty < min) note = note || `No llega al mínimo para retirar (${String(min).replace(".", ",")} ${asset}).`;
+      const w = withdrawCost(provider, asset, price, network?.withdrawEur);
+      const have = qty * price;
+      const net = Math.min(w.network, have);
+      const extra = Math.min(w.platform, have - net);
+      add("network", "Retirada a tu cartera (comisión de red)", net);
+      add("platform", "Retirada a tu cartera (lo que añade la plataforma)", extra);
+      qty = Math.max(0, qty - (net + extra) / price);
       custody = "self";
     }
   }

@@ -18,7 +18,6 @@ const FAUCETS = {
     ["coinfaucet.eu", "https://coinfaucet.eu/en/btc-testnet4/"],
   ],
   signet: [
-    ["signetfaucet.com", "https://signetfaucet.com/"],
     ["alt.signetfaucet.com", "https://alt.signetfaucet.com/"],
   ],
   sepolia: [

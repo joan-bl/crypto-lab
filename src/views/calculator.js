@@ -145,13 +145,15 @@ export function renderCalculator(root) {
             ${r.steps.map((s) => `<tr class="debit"><td><i class="dot" style="background:${RECIPIENTS[s.to].color}"></i>${esc(s.label)}</td><td class="n">−${eur(s.eur)}</td><td class="muted">→ ${RECIPIENTS[s.to].label}</td></tr>`).join("")}
             <tr class="total"><td>Te llega</td><td class="n">${eur(r.valueEur)}</td><td>${num(r.qty, unit)} ${asset}</td></tr>
           </table>
+          ${r.provider.feeNote ? `<p class="muted small">${esc(r.provider.feeNote)}</p>` : ""}
           ${r.provider.spreadNote ? `<p class="muted small">${esc(r.provider.spreadNote)}</p>` : ""}
           ${r.provider.kind === "exchange" ? `<p class="muted small">El spread y el deslizamiento se calculan con el libro de órdenes real de ${book.source}; en los demás exchanges grandes es parecido.</p>` : ""}
           ${r.note ? `<p class="warn small">${esc(r.note)}</p>` : ""}
           <p class="small"><a href="${r.provider.source}" target="_blank" rel="noopener">Comisiones oficiales de ${esc(r.provider.name)} ↗</a></p>
         </div>
       </details>`).join("")}
-      <p class="muted small">Comisiones de red calculadas para una transferencia normal (${asset === "BTC" ? `${BTC_TX_VBYTES} vB` : "21 000 de gas"}) con la tarifa actual. Muchos exchanges cobran por retirar algo más que eso.</p>`;
+      <p class="muted small">Comisiones de red calculadas para una transferencia normal (${asset === "BTC" ? `${BTC_TX_VBYTES} vB` : "21 000 de gas"}) con la tarifa actual. Si la plataforma cobra por retirar más que eso, la diferencia se anota aparte.</p>
+      <p class="muted small"><b>¿Y Binance?</b> No está en la lista porque no tiene la licencia europea (MiCA) y desde julio de 2026 no admite compras desde España. Sus precios públicos sí se usan como referencia de mercado.</p>`;
   }
 
   form.addEventListener("input", () => draw());
@@ -172,7 +174,7 @@ export function renderCalculator(root) {
 
 const LEGEND_TEXT = {
   bank: "Lo que cuesta meter el dinero: casi nada por transferencia SEPA, bastante con tarjeta.",
-  platform: "La comisión que la plataforma cobra por cada compra. Es su negocio principal.",
+  platform: "La comisión que la plataforma cobra por cada compra, y lo que añade a la comisión de red cuando retiras.",
   spread: "Las apps «sin comisiones» te venden algo más caro que el precio de mercado y se quedan la diferencia. No aparece como comisión, pero la pagas.",
   book: "En un exchange compras a personas o empresas que han puesto órdenes de venta. Cuanto más compras, más caros son los siguientes vendedores del libro.",
   network: "Para mover la cripto a tu cartera hay que pagar a quien añade la transacción a un bloque. Es el único coste que no va a un intermediario.",

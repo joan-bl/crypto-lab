@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as btc from "@scure/btc-signer";
 import { HDKey } from "@scure/bip32";
 
-import { fillAsks, computePath, rankPaths, btcNetworkEur, midPrice } from "../src/lib/fees.js";
+import { fillAsks, computePath, rankPaths, btcNetworkEur, midPrice, minFee, withdrawCost } from "../src/lib/fees.js";
 import { DEFAULT_PROVIDERS } from "../src/lib/providers.js";
 import { deriveBtcKey, btcAccount, buildBtcTx, isTestnetAddress, estimateVsize } from "../src/lib/btc.js";
 import { ethWallet } from "../src/lib/eth.js";
@@ -130,6 +130,36 @@ test("vía bróker y DEX; ranking", () => {
   const card = ranked.find((r) => r.provider.id === "card");
   assert.ok(card.pct > 5, "la tarjeta es de lo más caro");
   for (const r of ranked) assert.ok(Math.abs(r.valueEur + r.totalFee - 1000) < 1e-6);
+});
+
+test("comisión mínima por tramos (Revolut)", () => {
+  const { minFees } = DEFAULT_PROVIDERS.find((p) => p.id === "revolut");
+  assert.equal(minFee(minFees, 1), 0.5);
+  assert.equal(minFee(minFees, 2), 0.99);
+  assert.equal(minFee(minFees, 50), 1.99);
+  assert.equal(minFee(minFees, 199.99), 2.99);
+  assert.equal(minFee(minFees, 200), 0);
+  assert.equal(minFee(undefined, 50), 0);
+  const fee = (amountEur) => computePath({ amountEur, asset: "BTC", price: 100, provider: { kind: "broker", tradePct: 1.49, minFees }, selfCustody: false }).totalFee;
+  assert.ok(Math.abs(fee(50) - 1.99) < 1e-9, "manda el mínimo");
+  assert.ok(Math.abs(fee(1000) - 14.9) < 1e-9, "manda el porcentaje");
+});
+
+test("retirada: red y recargo de la plataforma", () => {
+  assert.deepEqual(withdrawCost({}, "BTC", 50_000, 0.5), { network: 0.5, platform: 0 });
+  assert.deepEqual(withdrawCost({ withdraw: { serviceEur: 3 } }, "BTC", 50_000, 0.5), { network: 0.5, platform: 3 });
+  const fixed = { withdraw: { coin: { BTC: 0.00002 } } }; // 1 €
+  assert.deepEqual(withdrawCost(fixed, "BTC", 50_000, 0.25), { network: 0.25, platform: 0.75 });
+  assert.deepEqual(withdrawCost(fixed, "BTC", 50_000, 5), { network: 1, platform: 0 }, "la tarifa fija ya incluye la red");
+
+  for (const amountEur of [1, 5, 50, 500]) for (const asset of ["BTC", "ETH"]) for (const provider of DEFAULT_PROVIDERS) {
+    const r = computePath({ amountEur, asset, price: 45_000, provider, book: { asks: [["45000", "10"]], bids: [["45000", "10"]] }, selfCustody: true, network: { withdrawEur: 0.06, swapEur: 0.05 } });
+    if (!r) continue;
+    assert.ok(r.qty >= 0 && Math.abs(r.valueEur + r.totalFee - amountEur) < 1e-6, `${provider.id} ${amountEur} ${asset}`);
+  }
+  const kraken = DEFAULT_PROVIDERS.find((p) => p.id === "kraken");
+  const small = computePath({ amountEur: 5, asset: "BTC", price: 45_000, provider: kraken, selfCustody: true, network: { withdrawEur: 0.06 } });
+  assert.match(small.note, /mínimo para retirar/);
 });
 
 test("coste de red", () => {
